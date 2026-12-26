@@ -2,11 +2,12 @@
 import { getStore } from '@netlify/blobs';
 import { createHash } from 'node:crypto';
 import { getBalance } from './mindcase.mjs';
+import { normalizeSummary } from './analyze.mjs';
 
 const STORE_NAME = 'xrewind';
-const SUMMARY_TTL_MS = 24 * 60 * 60 * 1000;
+const SUMMARY_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 const LOCK_TTL_MS = 4 * 60 * 1000;
-const NEW_HANDLE_CAP = Number(process.env.NEW_HANDLE_CAP || 650);
+const NEW_HANDLE_CAP = Number(process.env.NEW_HANDLE_CAP || 850);
 const MIN_BALANCE_USD = Number(process.env.MIN_BALANCE_USD || 1.25);
 const IP_HOURLY_LIMIT = Number(process.env.IP_HOURLY_LIMIT || 12);
 const IP_DAILY_LIMIT = Number(process.env.IP_DAILY_LIMIT || 40);
@@ -22,7 +23,7 @@ const K = {
   summary: (h) => `summary:v1:${h}`,
   status: (h) => `status:v1:${h}`,
   lock: (h) => `lock:v1:${h}`,
-  og: (h, stamp) => `og:v1:${h}:${stamp}`,
+  og: (h, stamp) => `og:v2:${h}:${stamp}`,
   rlHour: (ip, hour) => `rl:v1:h:${ip}:${hour}`,
   rlDay: (ip, day) => `rl:v1:d:${ip}:${day}`,
   budgetCount: 'budget:v1:count',
@@ -48,7 +49,8 @@ export function clientIp(req) {
 
 export async function getSummary(handle) {
   try {
-    return await store().get(K.summary(handle), { type: 'json' });
+    const s = await store().get(K.summary(handle), { type: 'json' });
+    return normalizeSummary(s);
   } catch { return null; }
 }
 
@@ -113,12 +115,12 @@ export async function checkRateLimit(ip) {
 export async function reserveBudget() {
   const stop = await store().get(K.budgetStop).catch(() => null);
   if (stop) {
-    return { ok: false, reason: 'budget_paused', message: 'New rewinds are paused for today while we top up. Cached rewinds still work — check back soon.' };
+    return { ok: false, reason: 'budget_paused', message: 'New rewinds are paused for now while we top up the data budget. Cached rewinds still work — check back soon.' };
   }
   const count = Number(await store().get(K.budgetCount).catch(() => 0)) || 0;
   if (count >= NEW_HANDLE_CAP) {
     await store().set(K.budgetStop, new Date().toISOString());
-    return { ok: false, reason: 'budget_paused', message: 'We hit today’s free rewind capacity. Cached rewinds still work — check back soon.' };
+    return { ok: false, reason: 'budget_paused', message: 'We’ve reached today’s free rewind capacity. Cached rewinds still work — new ones will be back soon.' };
   }
   // Check real wallet balance periodically.
   let last = null;
@@ -131,12 +133,12 @@ export async function reserveBudget() {
       await store().setJSON(K.budgetBalance, last);
       if (remaining < MIN_BALANCE_USD) {
         await store().set(K.budgetStop, new Date().toISOString());
-        return { ok: false, reason: 'budget_paused', message: 'New rewinds are paused while we top up. Cached rewinds still work — check back soon.' };
+        return { ok: false, reason: 'budget_paused', message: 'New rewinds are paused for now while we top up the data budget. Cached rewinds still work — check back soon.' };
       }
     } catch { /* balance check is best-effort; don't block on it */ }
   }
   await store().set(K.budgetCount, String(count + 1));
-  return { ok: true, count: count + 1 };
+  return { ok: true, count: count + 1, remaining: last?.remaining ?? null };
 }
 
 export async function updateLeaderboard(summary) {

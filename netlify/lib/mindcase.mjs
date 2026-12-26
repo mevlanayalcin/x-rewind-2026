@@ -124,10 +124,11 @@ export async function getBalance() {
   return Number(body.usd_remaining) || 0;
 }
 
-export async function fetchHandle(handle) {
+export async function fetchHandle(handle, { tweetLimit = TWEET_LIMIT } = {}) {
+  const limit = Math.max(10, Math.min(80, Number(tweetLimit) || TWEET_LIMIT));
   const [profileRes, tweetsRes] = await Promise.allSettled([
     run('twitter/profiles', { inputs: [handle] }),
-    run('twitter/tweets', { inputs: handle, maxResults: TWEET_LIMIT, dateFrom: YEAR_FROM, dateTo: YEAR_TO }),
+    run('twitter/tweets', { inputs: handle, maxResults: limit, dateFrom: YEAR_FROM, dateTo: YEAR_TO }),
   ]);
 
   if (profileRes.status === 'rejected') throw profileRes.reason;

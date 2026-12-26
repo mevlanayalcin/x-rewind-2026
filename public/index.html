@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>X Rewind 2026 — Your year on X, in one card</title>
-  <meta name="description" content="Enter any public X handle. Get a shareable 2026 year-in-review: archetype, top banger, posting clock, word of the year and Feedbreak Score. Free, no login, live data via Mindcase.">
+  <meta name="description" content="Enter any public X handle. Get your 2026 archetype, top bangers, posting clock and Feedbreak Score — then challenge a friend. Free, no login, live data via Mindcase.">
   <link rel="canonical" href="https://xrewind2026.netlify.app/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="X Rewind 2026">
@@ -47,13 +47,13 @@
   <main>
     <section class="hero" id="rewind">
       <div>
-        <p class="eyebrow"><span class="dot"></span> Live · Break the Feed 2026</p>
+        <p class="eyebrow"><span class="dot"></span> Year in review · 2026</p>
         <h1 class="display-xl">Your 2026<br><span class="serif-accent" style="font-size:0.86em;line-height:1.08;display:inline-block">on X, in one card.</span></h1>
-        <p class="lead">Enter any public handle. We read their latest 2026 posts and turn them into a shareable year-in-review — archetype, top banger, posting clock, word of the year and Feedbreak Score.</p>
+        <p class="lead">Find your posting personality, biggest posts and Feedbreak Score — from your real 2026 posts on X.</p>
 
         <form class="rewind-form" id="home-rewind-form" autocomplete="off">
           <span class="at" aria-hidden="true">@</span>
-          <input id="rewind-input" type="text" name="handle" placeholder="any public handle" aria-label="X handle" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" required>
+          <input id="rewind-input" type="text" name="handle" placeholder="Enter your handle" aria-label="X handle" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" required>
           <button class="btn-primary" type="submit">Rewind it <span aria-hidden="true">→</span></button>
         </form>
 
@@ -67,9 +67,9 @@
         </div>
 
         <div class="trust-line">
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Free forever</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Free</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> No login</span>
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ~20 seconds</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Ready in about 30 seconds</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Live data via Mindcase</span>
         </div>
       </div>
@@ -78,11 +78,11 @@
         <a class="hero-card" href="/u/mindcase_co" aria-label="See @mindcase_co's X Rewind 2026">
           <img src="/example-mindcase.png" alt="Example X Rewind 2026 card for @mindcase_co: Reply Royalty, 64 out of 100" width="1200" height="630">
         </a>
-        <p class="hero-card-caption">Live example: <a href="/u/mindcase_co">@mindcase_co’s 2026 rewind →</a></p>
+        <p class="hero-card-caption">See <a href="/u/mindcase_co">@mindcase_co’s 2026 rewind →</a> · Built for <a href="https://mindcase.co/break-the-feed" target="_blank" rel="noopener">Break the Feed</a></p>
       </div>
     </section>
 
-    <section aria-label="Live counters">
+    <section aria-label="Live counters" id="ticker-section" hidden>
       <div class="ticker">
         <div class="ticker-cell"><div class="ticker-value" id="ticker-total">—</div><div class="ticker-label">Accounts rewound</div></div>
         <div class="ticker-cell"><div class="ticker-value" id="ticker-bangers">—</div><div class="ticker-label">Bangers counted</div></div>
@@ -113,7 +113,7 @@
         <article class="step" data-n="3">
           <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg></div>
           <h3>Get a card worth sharing</h3>
-          <p>Your archetype, top banger, posting clock, word of the year and Feedbreak Score — as a public page and a 1200×630 card for X.</p>
+          <p>Your archetype, top banger, posting clock, word of the year and Feedbreak Score — as a public page and a 1200×630 card. Then challenge a friend.</p>
         </article>
       </div>
     </section>
@@ -131,7 +131,7 @@
         <article class="feature"><span class="f-icon">🔥</span><h3>Top Bangers</h3><p>Your three best posts of 2026 by real engagement, with likes, reposts, replies, views and a direct link to each post.</p></article>
         <article class="feature"><span class="f-icon">🕰️</span><h3>Posting Clock</h3><p>A 24-hour UTC histogram of when you actually post, your peak hour and your most active weekday.</p></article>
         <article class="feature"><span class="f-icon">💬</span><h3>Word &amp; emoji of the year</h3><p>Your most repeated words, favourite emoji, most mentioned account, most replied-to handle and most linked site.</p></article>
-        <article class="feature"><span class="f-icon">🥊</span><h3>Head-to-head compare</h3><p>Put two handles side by side and settle who had the bigger 2026 — shareable verdict page included.</p></article>
+        <article class="feature"><span class="f-icon">🥊</span><h3>Head-to-head compare</h3><p>Put two handles side by side, crown a winner and send a Challenge link — “Can you beat @them?” — shareable verdict included.</p></article>
       </div>
     </section>
 

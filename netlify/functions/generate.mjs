@@ -24,6 +24,8 @@ function friendlyError(err, handle) {
       return 'Our data budget is taking a breather right now. Cached rewinds still work — try again a little later.';
     case 'rate_limit':
       return err?.message || 'Too many new rewinds from this connection. Take a short break and try again.';
+    case 'no_posts':
+      return `@${handle} has no public posts from 2026 in this window, so there isn’t enough to rewind yet. Try another handle.`;
     case 'budget_paused':
       return err?.message || 'New rewinds are paused for now. Cached rewinds still work — check back soon.';
     default:
@@ -31,6 +33,17 @@ function friendlyError(err, handle) {
       if (err?.message && /not found|no.*profile|doesn't exist|does not exist/i.test(err.message)) return `We couldn’t find a public X profile for @${handle}. Double-check the spelling and try again.`;
       return `Something went wrong while rewinding @${handle}. Please try again in a moment.`;
   }
+}
+
+
+export function assertHasPosts(tweets, handle) {
+  if (!Array.isArray(tweets) || tweets.length === 0) {
+    const err = new Error('no_posts');
+    err.code = 'no_posts';
+    err.handle = handle;
+    throw err;
+  }
+  return tweets;
 }
 
 export default async (req) => {
@@ -64,7 +77,9 @@ export default async (req) => {
     }
 
     await store.setStatus(key, { status: 'running', stage: 'fetching', startedAt: new Date().toISOString() });
-    const { profile, tweets } = await fetchHandle(handle);
+    const tweetLimit = (budget.remaining != null && budget.remaining < 5) ? 40 : 80;
+    const { profile, tweets } = await fetchHandle(handle, { tweetLimit });
+    assertHasPosts(tweets, key);
 
     await store.setStatus(key, { status: 'running', stage: 'analyzing', startedAt: new Date().toISOString() });
     const summary = analyze(profile, tweets);

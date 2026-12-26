@@ -15,76 +15,64 @@ der die das und ist nicht ein eine einen einem einer mit von zu den dem des im a
 
 const ARCHETYPES = {
   'night-oracle': {
-    title: 'The Midnight Oracle', emoji: '🌙',
-    tagline: 'Peak posting after dark — the timeline’s night shift.',
+    title: 'The Midnight Oracle', emoji: '🌙', accent: '#B7A5FF', symbol: 'moon',
+    tagline: 'Your best hours started after dark.',
     description: 'Most of your posts land when the feed is winding down. You own the late scroll.',
-    gradient: ['#1b1464', '#5b2be0', '#c445ff'],
   },
   'sunrise-poster': {
-    title: 'The Sunrise Poster', emoji: '🌅',
-    tagline: 'Up before the feed, first reply energy.',
+    title: 'The Sunrise Poster', emoji: '🌅', accent: '#FFB36B', symbol: 'sun',
+    tagline: 'First in the feed before the coffee.',
     description: 'You post while everyone else is still asleep. The early timeline belongs to you.',
-    gradient: ['#0b3d91', '#f26d3d', '#ffd166'],
   },
   'reply-royalty': {
-    title: 'Reply Royalty', emoji: '👑',
-    tagline: 'Replies are your love language.',
+    title: 'Reply Royalty', emoji: '👑', accent: '#FFCE70', symbol: 'crown',
+    tagline: 'You made the replies your main stage.',
     description: 'You show up in other people’s mentions more than your own timeline. The conversation follows you.',
-    gradient: ['#4a148c', '#c2185b', '#ff6090'],
   },
   'signal-curator': {
-    title: 'The Signal Curator', emoji: '🔁',
-    tagline: 'You RT the good stuff before everyone else.',
+    title: 'The Signal Curator', emoji: '🔁', accent: '#72DCE9', symbol: 'loop',
+    tagline: 'You knew what the timeline should see.',
     description: 'Your timeline is a greatest-hits feed. You amplify what deserves it.',
-    gradient: ['#004d40', '#00897b', '#4dd0e1'],
   },
   'quote-machine': {
-    title: 'The Quote Machine', emoji: '💬',
-    tagline: 'Never a cold take — always a quote.',
+    title: 'The Quote Machine', emoji: '💬', accent: '#FF9862', symbol: 'quote',
+    tagline: 'You always had the better caption.',
     description: 'You add the caption that makes the post. Quote tweets are your native format.',
-    gradient: ['#3e2723', '#8d4e2a', '#ffb74d'],
   },
   'longform-philosopher': {
-    title: 'The Longform Philosopher', emoji: '📜',
-    tagline: 'Essays in a feed built for one-liners.',
+    title: 'The Longform Philosopher', emoji: '📜', accent: '#A8C7FF', symbol: 'book',
+    tagline: 'One post was rarely enough.',
     description: 'You write like the character limit is a suggestion. Bookmark bait.',
-    gradient: ['#1a237e', '#3949ab', '#90caf9'],
   },
   'one-liner-sniper': {
-    title: 'The One-Liner Sniper', emoji: '🎯',
+    title: 'The One-Liner Sniper', emoji: '🎯', accent: '#FF858F', symbol: 'bolt',
     tagline: 'Few words. Maximum impact.',
     description: 'Short, sharp, no wasted syllables. You let the post do the talking.',
-    gradient: ['#212121', '#455a64', '#ff7043'],
   },
   'main-character': {
-    title: 'The Main Character', emoji: '🌟',
+    title: 'The Main Character', emoji: '🌟', accent: '#FFD166', symbol: 'star',
     tagline: 'The timeline stops for your posts.',
     description: 'Your posts consistently break out of your follower count. Main character energy confirmed.',
-    gradient: ['#b71c1c', '#f4511e', '#ffca28'],
   },
   'hype-merchant': {
-    title: 'The Hype Merchant', emoji: '🚀',
+    title: 'The Hype Merchant', emoji: '🚀', accent: '#FF7A9C', symbol: 'rocket',
     tagline: 'Links, launches and relentless momentum.',
     description: 'You ship, share and point people to the good stuff. Built for the launch timeline.',
-    gradient: ['#e65100', '#ff6d00', '#ffd600'],
   },
   'engagement-menace': {
-    title: 'The Engagement Menace', emoji: '🔥',
+    title: 'The Engagement Menace', emoji: '🔥', accent: '#FF6B6B', symbol: 'flame',
     tagline: 'Every post finds its people.',
     description: 'Your engagement rate is doing numbers. The algorithm is taking notes.',
-    gradient: ['#7f0000', '#e53935', '#ff8a65'],
   },
   'quiet-observer': {
-    title: 'The Quiet Observer', emoji: '👀',
-    tagline: 'Mostly lurking, occasionally striking.',
+    title: 'The Quiet Observer', emoji: '👀', accent: '#A8C7FF', symbol: 'eye',
+    tagline: 'You picked your moments.',
     description: 'You don’t post much, but when you do, it counts.',
-    gradient: ['#263238', '#546e7a', '#b0bec5'],
   },
   'timeline-regular': {
-    title: 'The Timeline Regular', emoji: '⚡',
+    title: 'The Timeline Regular', emoji: '⚡', accent: '#80E8B4', symbol: 'steps',
     tagline: 'Consistent, original, always in the mix.',
     description: 'You keep the feed moving with a steady stream of original posts. The backbone of the timeline.',
-    gradient: ['#0d47a1', '#1e88e5', '#64ffda'],
   },
 };
 
@@ -368,6 +356,23 @@ export function analyze(profile, tweets, now = new Date()) {
     ? `In 2026, @${handleKey(p.username || '')} posted ${authoredCount} time${authoredCount === 1 ? '' : 's'}, pulled ${fmtCount(totals.likes)} likes and ${fmtCount(totals.views)} views, and peaked at ${hourLabel}.`
     : `@${handleKey(p.username || '')} kept a low profile in 2026 — not enough public posts in this window to rewind.`;
 
+  const dataLine = (() => {
+    switch (archetype.id) {
+      case 'reply-royalty': return `${Math.round(replyShare * 100)}% of posts were replies.`;
+      case 'night-oracle': return `Busiest hour: ${hourLabel}.`;
+      case 'sunrise-poster': return `Busiest hour: ${hourLabel}.`;
+      case 'main-character': return topTweet ? `Top post: ${fmtCount(topTweet.likes)} likes.` : `${authoredCount} posts this window.`;
+      case 'signal-curator': return `${Math.round(rtShare * 100)}% of the timeline was retweets.`;
+      case 'quote-machine': return `${Math.round(quoteShare * 100)}% of posts were quote tweets.`;
+      case 'longform-philosopher': return `${Math.round(avgLen)} characters per post on average.`;
+      case 'one-liner-sniper': return `${Math.round(avgLen)} characters per post on average.`;
+      case 'hype-merchant': return topDomain ? `Most linked: ${topDomain[0]}.` : `${authoredCount} posts this window.`;
+      case 'engagement-menace': return `${(engRate * 100).toFixed(1)}% engagement per view.`;
+      case 'quiet-observer': return `${authoredCount} post${authoredCount === 1 ? '' : 's'} in this window.`;
+      default: return `${authoredCount} posts · ${fmtCount(totals.likes)} likes · peak ${hourLabel}.`;
+    }
+  })();
+
   return {
     version: 1,
     handle: handleKey(p.username || ''),
@@ -407,6 +412,7 @@ export function analyze(profile, tweets, now = new Date()) {
       bangerCount: bangers.length,
       bangerRate,
       bangerThreshold,
+      activeDays: Math.round(activeDays),
       avgLen: Math.round(avgLen),
       replyShare,
       quoteShare,
@@ -440,6 +446,7 @@ export function analyze(profile, tweets, now = new Date()) {
       max: { reach: 30, quality: 30, consistency: 20, originality: 20 },
     },
     oneLiner,
+    dataLine,
     generatedAt: now.toISOString(),
   };
 }
@@ -460,4 +467,20 @@ export function emptySummary(handle) {
     oneLiner: `@${h} kept a low profile in 2026 — not enough public posts in this window to rewind.`,
     generatedAt: new Date().toISOString(),
   };
+}
+
+
+export function normalizeSummary(summary) {
+  if (!summary || typeof summary !== 'object') return summary;
+  const id = summary.archetype?.id;
+  if (id && ARCHETYPES[id]) {
+    summary.archetype = { id, ...ARCHETYPES[id] };
+  }
+  if (!summary.dataLine) {
+    const authored = summary.window?.authored || 0;
+    const likes = fmtCount(summary.totals?.likes || 0);
+    const peak = String(Number(summary.stats?.peakHour ?? 12)).padStart(2, '0');
+    summary.dataLine = `${authored} posts · ${likes} likes · peak ${peak}:00 UTC.`;
+  }
+  return summary;
 }

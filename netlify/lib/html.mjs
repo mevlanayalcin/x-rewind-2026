@@ -1,5 +1,6 @@
 // Server-rendered HTML shells with per-handle OG/Twitter meta tags.
 import { SITE_URL, BADGE_KEY } from './config.mjs';
+import { fmtCount } from './analyze.mjs';
 
 export function escHtml(s) {
   return String(s ?? '')
@@ -142,7 +143,7 @@ ${baseHead({ title, description, canonical, image })}
 
 export function renderComparePage({ a, b, summaryA, summaryB }) {
   const canonical = `${SITE_URL}/c/${a}/${b}`;
-  const image = summaryA ? `${SITE_URL}/api/og/${a}` : `${SITE_URL}/og-home.png`;
+  const image = `${SITE_URL}/api/og/vs/${a}/${b}`;
   let title = `@${a} vs @${b} — who had the bigger 2026 on X?`;
   let description = `Head-to-head X Rewind 2026: archetype, Feedbreak Score, likes, bangers and top posts for @${a} and @${b}. Settle it free — no login.`;
   if (summaryA && summaryB) {
@@ -158,6 +159,37 @@ ${baseHead({ title, description, canonical, image })}
   ${headerHtml()}
   <main id="app" class="compare-main" aria-live="polite">
     <noscript><h1>@${escHtml(a)} vs @${escHtml(b)} — X Rewind 2026</h1><p>${escHtml(description)}</p></noscript>
+  </main>
+  ${footerHtml()}
+  ${initial ? `<script id="initial-data" type="application/json">${jsonForScript(initial)}</script>` : ''}
+  <script src="/app.js" type="module"></script>
+  ${badgeTag()}
+</body>
+</html>`;
+}
+
+
+export function renderChallengePage({ handle, summary }) {
+  const canonical = `${SITE_URL}/vs/${handle}`;
+  const image = `${SITE_URL}/api/og/${handle}`;
+  let title, description;
+  if (summary) {
+    const name = summary.profile?.displayName || `@${handle}`;
+    title = `Can you beat @${handle}’s ${summary.score.total}/100? — X Rewind 2026`;
+    description = `@${handle} (${name}) scored ${summary.score.total}/100 as ${summary.archetype.title} — ${fmtCount(summary.totals?.likes || 0)} likes, ${fmtCount(summary.totals?.views || 0)} views. Enter any public X handle to get your 2026 archetype and settle who had the bigger year. Free, no login.`;
+  } else {
+    title = `Can you beat @${handle} on X Rewind 2026?`;
+    description = `Enter any public X handle to get your 2026 archetype, Feedbreak Score and top posts — then settle who had the bigger year. Free, no login.`;
+  }
+  const initial = summary ? { status: 'done', data: summary } : null;
+  return `<!doctype html>
+<html lang="en">
+${baseHead({ title, description, canonical, image })}
+<body data-page="challenge" data-handle="${escHtml(handle)}">
+  <div class="bg-glow" aria-hidden="true"></div>
+  ${headerHtml()}
+  <main id="app" class="challenge-main" aria-live="polite">
+    <noscript><h1>Can you beat @${escHtml(handle)}? — X Rewind 2026</h1><p>${escHtml(description)}</p></noscript>
   </main>
   ${footerHtml()}
   ${initial ? `<script id="initial-data" type="application/json">${jsonForScript(initial)}</script>` : ''}

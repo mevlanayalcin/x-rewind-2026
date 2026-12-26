@@ -1,4 +1,4 @@
-// X Rewind 2026 — client app (home, result, compare)
+// X Rewind 2026 — client app (home, result, compare, challenge)
 (() => {
   'use strict';
 
@@ -61,16 +61,31 @@
     return Math.round(s / 86400) + 'd ago';
   }
 
-  // Mindcase badge: start() when the main action begins, finish() when the result is shown.
+  // Mindcase badge: queue start/finish until the deferred badge script is ready.
+  const badgeQueue = [];
   let badgeFinished = false;
-  function mcStart() {
-    try { window.mindcase?.start?.(); } catch { /* ignore */ }
+  function pumpBadge() {
+    if (typeof window.mindcase?.start !== 'function' || typeof window.mindcase?.finish !== 'function') return false;
+    while (badgeQueue.length) {
+      const fn = badgeQueue.shift();
+      try { window.mindcase[fn]?.(); } catch { /* ignore */ }
+    }
+    return true;
   }
-  function mcFinish() {
-    if (badgeFinished) return;
-    badgeFinished = true;
-    try { window.mindcase?.finish?.(); } catch { /* ignore */ }
+  function mcCall(fn) {
+    if (fn === 'finish') {
+      if (badgeFinished) return;
+      badgeFinished = true;
+    }
+    badgeQueue.push(fn);
+    if (pumpBadge()) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (pumpBadge() || ++tries > 50) clearInterval(timer);
+    }, 100);
   }
+  function mcStart() { mcCall('start'); }
+  function mcFinish() { mcCall('finish'); }
 
   async function postGenerate(handle) {
     try {
@@ -112,9 +127,9 @@
     location.href = '/u/' + encodeURIComponent(handle) + '?go=1';
   }
 
-  function goCompare(a, b) {
+  function goCompare(a, b, { challenge = false } = {}) {
     mcStart();
-    location.href = '/c/' + encodeURIComponent(a) + '/' + encodeURIComponent(b) + '?go=1';
+    location.href = '/c/' + encodeURIComponent(a) + '/' + encodeURIComponent(b) + (challenge ? '?go=1&ch=1' : '?go=1');
   }
 
   function bindRewindForm(form) {
@@ -162,6 +177,43 @@
     return 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url);
   }
 
+  function fingerprintHtml(stats, accent) {
+    const hist = Array.isArray(stats?.hourHistogram) ? stats.hourHistogram : [];
+    const max = Math.max(0, ...hist.map((n) => Number(n) || 0));
+    if (!max) return '';
+    const peak = Number(stats.peakHour);
+    const color = /^#[0-9a-fA-F]{6}$/.test(accent || '') ? accent : '#FFCE70';
+    const bars = hist.map((raw, h) => {
+      const v = Number(raw) || 0;
+      const height = v ? Math.round(14 + 58 * Math.sqrt(v / max)) : 4;
+      const isPeak = h === peak && v > 0;
+      return `<span class="fp-bar${isPeak ? ' peak' : ''}" style="height:${height}%${isPeak ? `;background:${color}` : ''}" title="${String(h).padStart(2, '0')}:00 UTC — ${v} post${v === 1 ? '' : 's'}"></span>`;
+    }).join('');
+    return `<div class="hero-fingerprint" role="img" aria-label="Posting activity by hour, UTC. Peak ${String(peak).padStart(2, '0')}:00 UTC.">
+      <div class="fp-bars">${bars}</div>
+      <div class="fp-label">PEAK ${String(peak).padStart(2, '0')}:00 UTC${stats.peakWeekdayLabel ? ' · ' + esc(stats.peakWeekdayLabel) : ''}</div>
+    </div>`;
+  }
+
+  function canNativeShare() {
+    return typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+  }
+
+  async function nativeShare(handle, text, url) {
+    try {
+      const res = await fetch('/api/og/' + encodeURIComponent(handle) + '.png');
+      if (res.ok) {
+        const blob = await res.blob();
+        const file = new File([blob], 'x-rewind-2026-' + handle + '.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], text, url });
+          return;
+        }
+      }
+      await navigator.share({ title: 'X Rewind 2026', text, url });
+    } catch { /* user cancelled or unsupported */ }
+  }
+
   // ============================================================
   // HOME PAGE
   // ============================================================
@@ -204,6 +256,8 @@
       set('ticker-bangers', fmtCount(data.bangers || 0));
       set('ticker-likes', fmtCount(data.likes || 0));
       set('ticker-top', top ? `${top.score} · @${top.handle}` : '—');
+      const ticker = $('#ticker-section');
+      if (ticker) ticker.hidden = total < 5;
 
       const boardEl = $('#board-scores');
       const recentEl = $('#board-recent');
@@ -243,9 +297,9 @@
   // RESULT PAGE
   // ============================================================
   const STAGES = [
-    ['fetching', 'Reading @{h}’s profile and latest 2026 posts…'],
-    ['analyzing', 'Counting bangers, words and posting hours…'],
-    ['scoring', 'Computing the Feedbreak Score…'],
+    ['fetching', 'Reading public posts…'],
+    ['analyzing', 'Finding the biggest posts and mapping posting hours…'],
+    ['scoring', 'Building the rewind…'],
   ];
 
   function initResult() {
@@ -266,7 +320,7 @@
     if (initial && initial.data) {
       renderResult(initial.data, { handle, fromGo: go });
       if (go) mcFinish();
-      if (initial.stale) refreshInBackground(handle);
+      if (go && initial.stale) refreshInBackground(handle);
       return;
     }
 
@@ -302,18 +356,24 @@
       stageIdx = Math.min(stageIdx + 1, STAGES.length - 1);
       setLoaderStage(handle, STAGES[stageIdx][0]);
     }, 4500);
+    let slowTimer = setTimeout(() => {
+      const note = $('#loader-note');
+      if (note) note.textContent = 'This is taking longer than usual. We’re still working on it.';
+    }, 35000);
 
     try {
-      while (Date.now() - started < 120000) {
+      while (Date.now() - started < 130000) {
         const r = await getResult(handle);
         if (r.status === 'done' && r.data) {
           clearInterval(stageTimer);
+          clearTimeout(slowTimer);
           onDone(r.data);
           if (count) mcFinish();
           return;
         }
         if (r.status === 'error') {
           clearInterval(stageTimer);
+          clearTimeout(slowTimer);
           showError(handle, r.message || 'Something went wrong while rewinding this handle.', { count });
           return;
         }
@@ -321,9 +381,11 @@
         await sleep(1500);
       }
       clearInterval(stageTimer);
+      clearTimeout(slowTimer);
       showError(handle, 'This is taking longer than usual. Please try again.', { count });
     } catch {
       clearInterval(stageTimer);
+      clearTimeout(slowTimer);
       showError(handle, 'Network hiccup while rewinding this handle. Please try again.', { count });
     }
   }
@@ -332,12 +394,12 @@
     return `<div class="loader-wrap">
       <div class="loader-ring" aria-hidden="true"></div>
       <h1 class="loader-title">Rewinding <span class="serif-accent">@${esc(handle)}</span>…</h1>
-      <p class="loader-stage" id="loader-stage">Reading @${esc(handle)}’s profile and latest 2026 posts…</p>
+      <p class="loader-stage" id="loader-stage">Reading public posts…</p>
       <div class="loader-stages">
-        ${STAGES.map(([id, label]) => `<span class="loader-stage-pill" data-stage="${id}">${esc(label.replace('{h}', handle))}</span>`).join('')}
+        ${STAGES.map(([id, label]) => `<span class="loader-stage-pill" data-stage="${id}">${esc(label)}</span>`).join('')}
       </div>
       <div class="loader-bar"><span></span></div>
-      <p class="loader-note">Live public data via Mindcase. We read the profile and up to 80 of their latest 2026 posts — usually 15–35 seconds. No login needed.</p>
+      <p class="loader-note" id="loader-note">Live public data via Mindcase. Up to 80 of their latest 2026 posts — usually 15–35 seconds. No login needed.</p>
     </div>`;
   }
 
@@ -355,10 +417,7 @@
     if (idx < 0) idx = 0;
     pills.forEach((p, i) => p.classList.toggle('active', i <= idx));
     const text = $('#loader-stage');
-    if (text) {
-      const label = STAGES[idx]?.[1] || 'Working on it…';
-      text.textContent = label.replace('{h}', handle);
-    }
+    if (text) text.textContent = STAGES[idx]?.[1] || 'Working on it…';
   }
 
   function showError(handle, message, { count } = {}) {
@@ -379,19 +438,13 @@
     });
   }
 
-  function scoreRingSvg(total) {
+  function scoreRingSvg(total, accent) {
     const r = 54, c = 2 * Math.PI * r;
     const pct = Math.max(0, Math.min(100, Number(total) || 0)) / 100;
+    const color = /^#[0-9a-fA-F]{6}$/.test(accent || '') ? accent : '#A597FF';
     return `<svg viewBox="0 0 148 148" aria-hidden="true">
-      <defs>
-        <linearGradient id="ringGradInline" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#8b7bff"/>
-          <stop offset="55%" stop-color="#c26bff"/>
-          <stop offset="100%" stop-color="#ff5cc8"/>
-        </linearGradient>
-      </defs>
       <circle class="ring-bg" cx="74" cy="74" r="${r}"/>
-      <circle class="ring-fg" cx="74" cy="74" r="${r}" stroke-dasharray="${(c * pct).toFixed(2)} ${c.toFixed(2)}"/>
+      <circle class="ring-fg" cx="74" cy="74" r="${r}" style="stroke:${color}" stroke-dasharray="${(c * pct).toFixed(2)} ${c.toFixed(2)}"/>
     </svg>
     <div class="score-ring-center">
       <div class="score-number">${esc(total)}</div>
@@ -399,13 +452,14 @@
     </div>`;
   }
 
-  function clockHtml(stats) {
+  function clockHtml(stats, accent) {
     const hist = Array.isArray(stats.hourHistogram) ? stats.hourHistogram : new Array(24).fill(0);
     const max = Math.max(1, ...hist);
     const peak = Number(stats.peakHour) || 0;
+    const color = /^#[0-9a-fA-F]{6}$/.test(accent || '') ? accent : '#FFCE70';
     const bars = hist.map((v, h) => {
       const height = v > 0 ? Math.max(8, Math.round((v / max) * 100)) : 3;
-      return `<div class="clock-bar${h === peak && v > 0 ? ' peak' : ''}" style="height:${height}%" title="${String(h).padStart(2, '0')}:00 UTC — ${v} post${v === 1 ? '' : 's'}"></div>`;
+      return `<div class="clock-bar${h === peak && v > 0 ? ' peak' : ''}" style="${h === peak && v > 0 ? `background:${color};box-shadow:0 0 18px ${color}66` : ''};height:${height}%" title="${String(h).padStart(2, '0')}:00 UTC — ${v} post${v === 1 ? '' : 's'}"></div>`;
     }).join('');
     return `<div class="clock" role="img" aria-label="Posting activity by hour, UTC">${bars}</div>
       <div class="clock-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
@@ -427,8 +481,8 @@
     const name = p.displayName || handle;
     const pageUrl = `${location.origin}/u/${handle}`;
     const bangerPart = (s.bangerCount || 0) > 0 ? ` · ${s.bangerCount} banger${s.bangerCount === 1 ? '' : 's'}` : '';
-    const shareText = `@${handle}'s 2026 on X: ${arch.emoji || ''} ${arch.title || 'X Rewind'} · ${score.total}/100 Feedbreak Score · ${fmtCount(t.likes)} likes · ${fmtCount(t.views)} views${bangerPart}.`.trim();
-    const shareUrl = tweetIntent(shareText + '\n\nGet your own X Rewind 2026 👇', pageUrl);
+    const shareText = `@${handle} is ${arch.emoji || ''} ${arch.title || 'X Rewind'} — ${score.total}/100 on X Rewind 2026. ${fmtCount(t.likes)} likes, ${fmtCount(t.views)} views${bangerPart}. What did you get?`.trim();
+    const shareUrl = tweetIntent(shareText, pageUrl);
     const wordOfYear = words[0]?.word ? `“${words[0].word}”` : '—';
     const emojiOfYear = emojis[0]?.emoji || '—';
     const windowFrom = dateShort(w.from), windowTo = dateShort(w.to);
@@ -440,6 +494,11 @@
       ['Originality', bd.originality, score.max?.originality ?? 20, 'Your own posts vs retweets + bangers'],
     ];
     const firstWord = words.slice(0, 3).map((x) => `“${esc(x.word)}” ×${x.count}`).join(' · ');
+    const lowNote = (w.authored || 0) < 5 ? `<br>Low activity: only ${w.authored || 0} public post${w.authored === 1 ? '' : 's'} in this window — treat this archetype as a light read.` : '';
+    const native = canNativeShare();
+    const thirdMetric = (s.bangerCount || 0) > 0
+      ? { label: 'Bangers', value: s.bangerCount || 0, sub: '25+ likes + RTs + replies + quotes' }
+      : { label: 'Replies', value: fmtCount(t.replies), sub: '0 posts crossed 25 engagements' };
 
     app.innerHTML = `<div class="result-shell">
       <section class="result-hero">
@@ -456,7 +515,7 @@
             </div>
           </div>
           <div class="score-ring-wrap">
-            <div class="score-ring">${scoreRingSvg(score.total)}</div>
+            <div class="score-ring">${scoreRingSvg(score.total, arch.accent)}</div>
             <div class="grade-pill">${esc(score.grade || '')}</div>
           </div>
         </div>
@@ -466,10 +525,13 @@
           <h2 class="archetype-title">${esc(arch.emoji || '')} ${esc(arch.title || '')}</h2>
           <p class="archetype-tagline">${esc(arch.tagline || '')} ${esc(arch.description || '')}</p>
           <p class="one-liner">${esc(summary.oneLiner || '')}</p>
+          ${fingerprintHtml(s, arch.accent)}
           <div class="share-bar">
             <a class="btn-primary" href="${esc(shareUrl)}" target="_blank" rel="noopener">Share on X <span aria-hidden="true">↗</span></a>
+            <a class="btn-ghost" href="/vs/${esc(handle)}">Challenge a friend</a>
             <a class="btn-ghost" href="/api/og/${esc(handle)}.png" download="x-rewind-2026-${esc(handle)}.png">Download card</a>
-            <button class="btn-ghost js-copy-link" type="button">Copy link</button>
+            <button class="btn-ghost js-copy-link" type="button" aria-live="polite">Copy link</button>
+            ${native ? `<button class="btn-ghost js-native-share" type="button">Share card</button>` : ''}
             <span class="share-note">${esc(w.analyzed || 0)} posts analyzed${windowFrom ? ` · ${esc(windowFrom)} – ${esc(windowTo)}` : ''}</span>
           </div>
         </div>
@@ -478,7 +540,7 @@
       <section class="stat-grid" aria-label="Key stats">
         <div class="stat-card"><div class="stat-label">Likes</div><div class="stat-value">${fmtCount(t.likes)}</div><div class="stat-sub">${esc(w.authored || 0)} posts & replies</div></div>
         <div class="stat-card"><div class="stat-label">Views</div><div class="stat-value">${fmtCount(t.views)}</div><div class="stat-sub">${fmtCount(s.avgViews || 0)} avg / post</div></div>
-        <div class="stat-card"><div class="stat-label">Bangers</div><div class="stat-value">${s.bangerCount || 0}</div><div class="stat-sub">25+ likes + RTs + replies + quotes</div></div>
+        <div class="stat-card"><div class="stat-label">${esc(thirdMetric.label)}</div><div class="stat-value">${esc(thirdMetric.value)}</div><div class="stat-sub">${esc(thirdMetric.sub)}</div></div>
         <div class="stat-card"><div class="stat-label">Engagement rate</div><div class="stat-value">${fmtPct(s.engRate)}</div><div class="stat-sub">${fmtCount(t.retweets)} RTs · ${fmtCount(t.replies)} replies</div></div>
       </section>
 
@@ -525,7 +587,7 @@
               <h3 class="panel-title">Posting clock</h3>
               <span class="panel-kicker">UTC</span>
             </div>
-            ${clockHtml(s)}
+            ${clockHtml(s, arch.accent)}
           </section>
         </div>
       </div>
@@ -552,7 +614,7 @@
           <h3>Who had the bigger 2026?</h3>
           <p>Put @${esc(handle)} head-to-head with a friend, rival or favourite creator.</p>
           <form class="compare-inline" id="result-compare-form">
-            <input type="text" name="other" placeholder="@otherhandle" autocomplete="off" spellcheck="false" maxlength="40" required>
+            <input type="text" name="other" placeholder="@otherhandle" aria-label="Other handle to compare" autocomplete="off" spellcheck="false" maxlength="40" required>
             <button class="btn-small" type="submit">Compare →</button>
           </form>
         </div>
@@ -560,7 +622,7 @@
           <h3 style="margin-bottom:10px">Rewind another handle</h3>
           <form class="rewind-form small" id="result-rewind-form">
             <span class="at">@</span>
-            <input type="text" name="handle" placeholder="any public handle" autocomplete="off" spellcheck="false" maxlength="40" required>
+            <input type="text" name="handle" placeholder="any public handle" aria-label="Rewind another handle" autocomplete="off" spellcheck="false" maxlength="40" required>
             <button class="btn-primary" type="submit">Rewind it →</button>
           </form>
         </div>
@@ -568,13 +630,15 @@
 
       <p class="footnote">
         Based on @${esc(handle)}’s ${esc(w.analyzed || 0)} most recent public posts from 2026${windowFrom ? ` (${esc(windowFrom)} – ${esc(windowTo)})` : ''}.
-        Live data via Mindcase APIs. Not affiliated with X Corp. ${silent ? 'Updated with fresh data.' : ''}
+        Live data via Mindcase APIs. Not affiliated with X Corp.${lowNote} ${silent ? 'Updated with fresh data.' : ''}
+        Want this removed? <a href="mailto:mevlanayalcin@gmail.com?subject=${encodeURIComponent('Remove X Rewind handle @' + handle)}" style="text-decoration:underline">Request removal</a>.
       </p>
     </div>`;
 
     avatarFallback(app);
 
     $('.js-copy-link', app)?.addEventListener('click', (e) => copyLink(e.currentTarget));
+    $('.js-native-share', app)?.addEventListener('click', () => nativeShare(handle, shareText, pageUrl));
 
     $('#result-compare-form', app)?.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -592,6 +656,135 @@
   }
 
   // ============================================================
+  // CHALLENGE PAGE (/vs/:handle)
+  // ============================================================
+  function initChallenge() {
+    const handle = normalizeHandle(document.body.dataset.handle || '');
+    if (!handle) return;
+    let initial = null;
+    try {
+      const el = document.getElementById('initial-data');
+      if (el) initial = JSON.parse(el.textContent);
+    } catch { /* ignore */ }
+    if (initial?.data) { renderChallenge(handle, initial.data); return; }
+
+    const app = $('#app');
+    if (app) {
+      app.innerHTML = `<div class="loader-wrap">
+        <div class="loader-ring" aria-hidden="true"></div>
+        <h1 class="loader-title">Loading <span class="serif-accent">@${esc(handle)}</span>’s challenge…</h1>
+        <p class="loader-stage">Reading public posts…</p>
+      </div>`;
+    }
+    (async () => {
+      const r = await getResult(handle);
+      if (r.status === 'done' && r.data) { renderChallenge(handle, r.data); return; }
+      if (r.status === 'error') { renderChallenge(handle, null, r.message); return; }
+      if (r.status === 'missing') await postGenerate(handle);
+      const deadline = Date.now() + 120000;
+      while (Date.now() < deadline) {
+        await sleep(1800);
+        const rr = await getResult(handle);
+        if (rr.status === 'done' && rr.data) { renderChallenge(handle, rr.data); return; }
+        if (rr.status === 'error') { renderChallenge(handle, null, rr.message); return; }
+      }
+      renderChallenge(handle, null, 'This is taking longer than usual. You can still enter your handle below.');
+    })();
+  }
+
+  function renderChallenge(handle, summary, errorMessage) {
+    const app = $('#app');
+    if (!app) return;
+    const s = summary?.stats || {};
+    const t = summary?.totals || {};
+    const score = summary?.score || null;
+    const arch = summary?.archetype || null;
+    const p = summary?.profile || {};
+    const name = p.displayName || handle;
+    const native = canNativeShare();
+    const shareText = summary
+      ? `@${handle} scored ${score.total}/100 as ${arch.emoji || ''} ${arch.title} on X Rewind 2026. Can you beat them?`
+      : `Can you beat @${handle} on X Rewind 2026?`;
+    const shareUrl = tweetIntent(shareText, `${location.origin}/vs/${handle}`);
+    const thirdMetric = summary && (s.bangerCount || 0) > 0
+      ? { label: 'Bangers', value: s.bangerCount }
+      : { label: 'Replies', value: fmtCount(t.replies) };
+
+    app.innerHTML = `<section class="challenge-hero">
+      <p class="eyebrow"><span class="dot"></span> Challenge · 2026</p>
+      <h1 class="display-lg" style="margin-top:16px">Can you beat <span class="serif-accent">@${esc(handle)}</span>?</h1>
+      <p class="lead">${summary ? `@${esc(handle)} scored <b>${esc(score.total)}/100</b> as ${esc(arch.emoji || '')} ${esc(arch.title)}. Enter any public handle to get your 2026 rewind and settle who had the bigger year.` : `Enter any public handle to get your 2026 rewind and see if you can beat @${esc(handle)}.`}</p>
+      ${errorMessage ? `<p class="challenge-error">${esc(errorMessage)}</p>` : ''}
+      <form id="challenge-form" class="rewind-form" autocomplete="off">
+        <span class="at" aria-hidden="true">@</span>
+        <input type="text" name="handle" placeholder="Enter your handle" aria-label="Your X handle" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" required>
+        <button class="btn-primary" type="submit">Beat @${esc(handle)} <span aria-hidden="true">→</span></button>
+      </form>
+      <div class="trust-line">
+        <span>Free</span><span>No login</span><span>Ready in about 30 seconds</span><span>Up to 80 public 2026 posts</span>
+      </div>
+    </section>
+
+    ${summary ? `<section class="challenge-grid">
+      <article class="challenge-card" style="border-color:${esc(arch.accent || '#30303e')}55">
+        <div class="challenge-card-head">
+          <div class="profile-block">
+            ${p.avatar ? `<img class="profile-avatar js-avatar" src="${esc(p.avatar)}" alt="${esc(name)} avatar" referrerpolicy="no-referrer" data-name="${esc(name)}">` : `<span class="profile-avatar" style="display:grid;place-items:center;font-size:28px;font-weight:800">${esc(name.charAt(0).toUpperCase())}</span>`}
+            <div style="min-width:0">
+              <div class="profile-name-row">
+                <h2 class="profile-name" style="font-size:26px">${esc(name)}</h2>
+                ${p.blueVerified ? `<span class="verified" title="Verified on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>` : ''}
+              </div>
+              <p class="profile-handle">@${esc(handle)} · ${fmtCount(p.followers)} followers</p>
+            </div>
+          </div>
+          <div class="challenge-score"><b>${esc(score.total)}</b><span>/ 100</span></div>
+        </div>
+        <h2 class="challenge-archetype">${esc(arch.emoji || '')} ${esc(arch.title || '')}</h2>
+        <p class="challenge-tagline">${esc(arch.tagline || '')}</p>
+        ${fingerprintHtml(s, arch.accent)}
+        <div class="duel-stats">
+          <div class="duel-stat"><div class="l">Likes</div><div class="v">${fmtCount(t.likes)}</div></div>
+          <div class="duel-stat"><div class="l">Views</div><div class="v">${fmtCount(t.views)}</div></div>
+          <div class="duel-stat"><div class="l">${esc(thirdMetric.label)}</div><div class="v">${esc(thirdMetric.value)}</div></div>
+          <div class="duel-stat"><div class="l">Engagement rate</div><div class="v">${fmtPct(s.engRate)}</div></div>
+        </div>
+        <div class="challenge-actions">
+          <a class="btn-small" href="/u/${esc(handle)}">See @${esc(handle)}’s full rewind →</a>
+          <a class="btn-small" href="${esc(shareUrl)}" target="_blank" rel="noopener">Share the challenge ↗</a>
+          <a class="btn-small" href="/api/og/${esc(handle)}.png" download="x-rewind-2026-${esc(handle)}.png">Download card</a>
+          ${native ? `<button class="btn-small js-native-share" type="button">Share card</button>` : ''}
+        </div>
+      </article>
+      <aside class="challenge-how">
+        <h3>How the challenge works</h3>
+        <ol>
+          <li>Enter your public X handle.</li>
+          <li>We build your 2026 rewind in about 30 seconds.</li>
+          <li>You get a head-to-head verdict — share it and dare a friend.</li>
+        </ol>
+        <p>No login. Public data only, live via Mindcase. Not affiliated with X Corp.</p>
+        <a class="btn-small" href="/compare">Or compare any two handles →</a>
+      </aside>
+    </section>` : ''}`;
+
+    avatarFallback(app);
+    $('#challenge-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = $('input[name="handle"]', e.currentTarget);
+      const visitor = handleFromInput(input);
+      if (!visitor) return;
+      if (visitor.toLowerCase() === handle.toLowerCase()) {
+        alert('That’s the challenger — enter your own handle to take the challenge.');
+        input.focus();
+        return;
+      }
+      goCompare(handle, visitor, { challenge: true });
+    });
+    $('.js-native-share', app)?.addEventListener('click', () => nativeShare(handle, shareText, `${location.origin}/vs/${handle}`));
+  }
+
+  // ============================================================
   // COMPARE PAGE
   // ============================================================
   function initCompare() {
@@ -599,6 +792,7 @@
     const a = normalizeHandle(document.body.dataset.a || url.searchParams.get('a') || '');
     const b = normalizeHandle(document.body.dataset.b || url.searchParams.get('b') || '');
     const go = url.searchParams.get('go') === '1';
+    const ch = url.searchParams.get('ch') === '1';
 
     const form = $('#compare-page-form');
     if (form) {
@@ -636,12 +830,12 @@
     const haveA = initial?.a;
     const haveB = initial?.b;
     if (haveA && haveB) {
-      renderDuel(haveA, haveB, { a, b, fromGo: go });
+      renderDuel(haveA, haveB, { a, b, fromGo: go, ch });
       if (go) mcFinish();
       return;
     }
     showCompareLoading(a, b);
-    runCompare(a, b, { count: go, preA: haveA, preB: haveB });
+    runCompare(a, b, { count: go, preA: haveA, preB: haveB, ch });
   }
 
   function renderCompareFormOnly() {
@@ -653,22 +847,14 @@
       <p class="lead">Type two public X handles. We compare archetypes, Feedbreak Scores, likes, bangers and top posts — then crown a winner.</p>
       <div class="compare-form-wrap">
         <form id="compare-page-form">
-          <div class="rewind-form"><span class="at">@</span><input type="text" name="a" placeholder="first handle" autocomplete="off" spellcheck="false" maxlength="40" required></div>
+          <div class="rewind-form"><span class="at">@</span><input type="text" name="a" placeholder="first handle" aria-label="First handle" autocomplete="off" spellcheck="false" maxlength="40" required></div>
           <span class="vs-pill">vs</span>
-          <div class="rewind-form"><span class="at">@</span><input type="text" name="b" placeholder="second handle" autocomplete="off" spellcheck="false" maxlength="40" required></div>
+          <div class="rewind-form"><span class="at">@</span><input type="text" name="b" placeholder="second handle" aria-label="Second handle" autocomplete="off" spellcheck="false" maxlength="40" required></div>
           <button class="btn-primary" type="submit">Compare →</button>
         </form>
       </div>
     </div>`;
-    const form = $('#compare-page-form');
-    form?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const ha = handleFromInput($('input[name="a"]', form));
-      const hb = handleFromInput($('input[name="b"]', form));
-      if (!ha || !hb) return;
-      if (ha.toLowerCase() === hb.toLowerCase()) { alert('Pick two different handles.'); return; }
-      goCompare(ha, hb);
-    });
+    bindCompareForm();
   }
 
   function compareShellHtml(a, b, inner) {
@@ -678,9 +864,9 @@
       <p class="lead">Settling who had the bigger 2026 on X — archetype, Feedbreak Score, likes, bangers and top posts.</p>
       <div class="compare-form-wrap">
         <form id="compare-page-form">
-          <div class="rewind-form"><span class="at">@</span><input type="text" name="a" value="${esc(a)}" autocomplete="off" spellcheck="false" maxlength="40" required></div>
+          <div class="rewind-form"><span class="at">@</span><input type="text" name="a" value="${esc(a)}" aria-label="First handle" autocomplete="off" spellcheck="false" maxlength="40" required></div>
           <span class="vs-pill">vs</span>
-          <div class="rewind-form"><span class="at">@</span><input type="text" name="b" value="${esc(b)}" autocomplete="off" spellcheck="false" maxlength="40" required></div>
+          <div class="rewind-form"><span class="at">@</span><input type="text" name="b" value="${esc(b)}" aria-label="Second handle" autocomplete="off" spellcheck="false" maxlength="40" required></div>
           <button class="btn-primary" type="submit">Compare →</button>
         </form>
       </div>
@@ -706,7 +892,7 @@
     app.innerHTML = compareShellHtml(a, b, `<div class="loader-wrap">
       <div class="loader-ring" aria-hidden="true"></div>
       <h1 class="loader-title">Rewinding both handles…</h1>
-      <p class="loader-stage">Reading @${esc(a)} and @${esc(b)}’s 2026 posts via Mindcase. Usually 20–45 seconds.</p>
+      <p class="loader-stage">Reading @${esc(a)} and @${esc(b)}’s public 2026 posts via Mindcase. Usually 20–45 seconds.</p>
       <div class="loader-bar"><span></span></div>
     </div>`);
     bindCompareForm();
@@ -723,11 +909,11 @@
   }
 
   async function ensureOne(handle) {
-    let r = await getResult(handle);
+    const r = await getResult(handle);
     if (r.status === 'done' && r.data && !r.stale) return r.data;
     if (r.status === 'done' && r.data && r.stale) {
       await postGenerate(handle);
-      return r.data; // return stale immediately, caller can show it
+      return r.data;
     }
     if (r.status === 'missing') {
       await postGenerate(handle);
@@ -736,7 +922,7 @@
     return null;
   }
 
-  async function runCompare(a, b, { count, preA, preB }) {
+  async function runCompare(a, b, { count, preA, preB, ch }) {
     const start = Date.now();
     let dataA = preA || null;
     let dataB = preB || null;
@@ -746,7 +932,7 @@
       dataB ? Promise.resolve() : ensureOne(b),
     ]);
 
-    let posted = { a: false, b: false };
+    const posted = { a: false, b: false };
     while (Date.now() - start < 150000) {
       const [ra, rb] = await Promise.all([getResult(a), getResult(b)]);
       if (ra.status === 'done' && ra.data) dataA = ra.data;
@@ -761,9 +947,8 @@
       if (rb.status === 'missing') posted.b = true;
 
       if (dataA && dataB && ra.status !== 'pending' && rb.status !== 'pending') {
-        // Both available; prefer fresh data if generation finished.
         if ((ra.status === 'done' && !ra.stale) || (rb.status === 'done' && !rb.stale) || (Date.now() - start > 45000)) {
-          renderDuel(dataA, dataB, { a, b, fromGo: count });
+          renderDuel(dataA, dataB, { a, b, fromGo: count, ch });
           if (count) mcFinish();
           return;
         }
@@ -771,23 +956,24 @@
       await sleep(1800);
     }
     if (dataA && dataB) {
-      renderDuel(dataA, dataB, { a, b, fromGo: count });
+      renderDuel(dataA, dataB, { a, b, fromGo: count, ch });
       if (count) mcFinish();
     } else {
       showCompareError('This is taking longer than usual. Please try again.');
     }
   }
 
-  function duelCard(summary, isWinner, side) {
+  function duelCard(summary, isWinner) {
     const p = summary.profile || {};
     const t = summary.totals || {};
     const s = summary.stats || {};
     const score = summary.score || {};
     const arch = summary.archetype || {};
     const name = p.displayName || summary.handle;
+    const accent = /^#[0-9a-fA-F]{6}$/.test(arch.accent || '') ? arch.accent : '#A597FF';
     return `<article class="duel-card${isWinner ? ' winner' : ''}">
       <div class="duel-profile">
-        ${p.avatar ? `<img class="duel-avatar js-avatar" src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" data-name="${esc(name)}">` : `<span class="duel-avatar" style="display:grid;place-items:center;font-weight:800">${esc(name.charAt(0).toUpperCase())}</span>`}
+        ${p.avatar ? `<img class="duel-avatar js-avatar" src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" data-name="${esc(name)}" style="border-color:${isWinner ? '#e0ff65' : accent}">` : `<span class="duel-avatar" style="display:grid;place-items:center;font-weight:800;border-color:${isWinner ? '#e0ff65' : accent}">${esc(name.charAt(0).toUpperCase())}</span>`}
         <div style="min-width:0">
           <h2 class="duel-name">${esc(name)}</h2>
           <p class="duel-handle">@${esc(summary.handle)} · ${fmtCount(p.followers)} followers</p>
@@ -799,7 +985,7 @@
       <div class="duel-stats">
         <div class="duel-stat"><div class="l">Likes</div><div class="v">${fmtCount(t.likes)}</div></div>
         <div class="duel-stat"><div class="l">Views</div><div class="v">${fmtCount(t.views)}</div></div>
-        <div class="duel-stat"><div class="l">Bangers</div><div class="v">${s.bangerCount || 0}</div></div>
+        <div class="duel-stat"><div class="l">${(s.bangerCount || 0) > 0 ? 'Bangers' : 'Replies'}</div><div class="v">${(s.bangerCount || 0) > 0 ? esc(s.bangerCount) : fmtCount(t.replies)}</div></div>
         <div class="duel-stat"><div class="l">Engagement rate</div><div class="v">${fmtPct(s.engRate)}</div></div>
       </div>
       <div class="duel-tweet">
@@ -810,39 +996,77 @@
     </article>`;
   }
 
-  function renderDuel(dataA, dataB, { a, b, fromGo }) {
+  function pickWinner(dataA, dataB) {
+    const sA = Number(dataA.score?.total) || 0, sB = Number(dataB.score?.total) || 0;
+    if (sA !== sB) return sA > sB ? 'a' : 'b';
+    const lA = Number(dataA.totals?.likes) || 0, lB = Number(dataB.totals?.likes) || 0;
+    if (lA !== lB) return lA > lB ? 'a' : 'b';
+    const vA = Number(dataA.totals?.views) || 0, vB = Number(dataB.totals?.views) || 0;
+    if (vA !== vB) return vA > vB ? 'a' : 'b';
+    return null;
+  }
+
+  function renderDuel(dataA, dataB, { a, b, fromGo, ch }) {
     const app = $('#app');
     if (!app) return;
     const sA = Number(dataA.score?.total) || 0;
     const sB = Number(dataB.score?.total) || 0;
-    const lA = Number(dataA.totals?.likes) || 0;
-    const lB = Number(dataB.totals?.likes) || 0;
-    const vA = Number(dataA.totals?.views) || 0;
-    const vB = Number(dataB.totals?.views) || 0;
-    let winner = null;
-    if (sA !== sB) winner = sA > sB ? 'a' : 'b';
-    else if (lA !== lB) winner = lA > lB ? 'a' : 'b';
-    else if (vA !== vB) winner = vA > vB ? 'a' : 'b';
+    const winner = pickWinner(dataA, dataB);
 
-    const verdict = winner === 'a'
-      ? `<span class="trophy">🏆</span> @${esc(a)} takes 2026, ${sA}–${sB}`
-      : winner === 'b'
-        ? `<span class="trophy">🏆</span> @${esc(b)} takes 2026, ${sB}–${sA}`
-        : `Dead heat — @${esc(a)} and @${esc(b)} both score ${sA}`;
-    const shareText = `@${a} vs @${b} — who had the bigger 2026 on X?\n\n@${a}: ${dataA.archetype?.title || ''} · ${sA}/100\n@${b}: ${dataB.archetype?.title || ''} · ${sB}/100\n\n${winner ? `Winner: @${winner === 'a' ? a : b} 🏆` : 'Dead heat 🤝'}`;
-    const shareUrl = tweetIntent(shareText + '\n\nSettle your own matchup on X Rewind 2026 👇', `${location.origin}/c/${a}/${b}`);
+    let verdict, shareText, shareLink, challengeNext, challengeLabel;
+    if (ch) {
+      if (winner === 'b') {
+        verdict = `<span class="trophy">🏆</span> @${esc(b)} beat @${esc(a)}, ${sB}–${sA}!`;
+        shareText = `I beat @${a} ${sB}–${sA} on X Rewind 2026. Think you can beat me?`;
+        shareLink = `${location.origin}/vs/${b}`;
+        challengeNext = b;
+        challengeLabel = 'Challenge someone else';
+      } else if (winner === 'a') {
+        verdict = `<span class="trophy">🏆</span> @${esc(a)} wins 2026, ${sA}–${sB} — @${esc(b)}, time for a rematch?`;
+        shareText = `I took the challenge against @${a} and lost ${sB}–${sA} on X Rewind 2026. Can you beat @${a}?`;
+        shareLink = `${location.origin}/vs/${a}`;
+        challengeNext = a;
+        challengeLabel = 'Challenge someone else';
+      } else {
+        verdict = `Dead heat — @${esc(a)} and @${esc(b)} both score ${sA}`;
+        shareText = `@${a} vs @${b} ended in a dead heat, ${sA}–${sB} on X Rewind 2026. Can you break the tie?`;
+        shareLink = `${location.origin}/vs/${a}`;
+        challengeNext = a;
+        challengeLabel = 'Challenge someone else';
+      }
+    } else {
+      if (winner === 'a') {
+        verdict = `<span class="trophy">🏆</span> @${esc(a)} takes 2026, ${sA}–${sB}`;
+      } else if (winner === 'b') {
+        verdict = `<span class="trophy">🏆</span> @${esc(b)} takes 2026, ${sB}–${sA}`;
+      } else {
+        verdict = `Dead heat — @${esc(a)} and @${esc(b)} both score ${sA}`;
+      }
+      const winLine = winner ? `Winner: @${winner === 'a' ? a : b} 🏆` : 'Dead heat 🤝';
+      shareText = `@${a} vs @${b} — who had the bigger 2026 on X?\n\n@${a}: ${dataA.archetype?.title || ''} · ${sA}/100\n@${b}: ${dataB.archetype?.title || ''} · ${sB}/100\n\n${winLine}`;
+      shareLink = `${location.origin}/c/${a}/${b}`;
+      challengeNext = winner === 'b' ? b : a;
+      challengeLabel = 'Create a challenge link';
+    }
+    const shareUrl = tweetIntent(shareText + '\n\nSettle your own matchup on X Rewind 2026 👇', shareLink);
+    const compareCardUrl = `/api/og/vs/${encodeURIComponent(a)}/${encodeURIComponent(b)}.png`;
 
     const inner = `<div class="compare-grid">
-        ${duelCard(dataA, winner === 'a', 'a')}
+        ${duelCard(dataA, winner === 'a')}
         <div class="vs-divider">vs</div>
-        ${duelCard(dataB, winner === 'b', 'b')}
+        ${duelCard(dataB, winner === 'b')}
       </div>
       <div class="verdict">
         <div class="verdict-banner">${verdict}</div>
         <div class="verdict-actions">
           <a class="btn-primary" href="${esc(shareUrl)}" target="_blank" rel="noopener">Share the verdict on X <span aria-hidden="true">↗</span></a>
-          <button class="btn-ghost js-copy-link" type="button">Copy link</button>
+          <a class="btn-ghost" href="/vs/${esc(challengeNext)}">${esc(challengeLabel)} →</a>
+          <a class="btn-ghost" href="${compareCardUrl}" download="x-rewind-vs-${esc(a)}-${esc(b)}.png">Download card</a>
+          <button class="btn-ghost js-copy-link" type="button" aria-live="polite">Copy link</button>
           <a class="btn-ghost" href="/compare">New matchup</a>
+        </div>
+        <div class="compare-card-preview">
+          <img src="/api/og/vs/${encodeURIComponent(a)}/${encodeURIComponent(b)}" alt="Head-to-head card: @${esc(a)} ${sA} vs @${esc(b)} ${sB}" loading="lazy">
         </div>
       </div>
       <p class="footnote" style="text-align:center;margin-top:18px">Feedbreak Score is a fun composite of reach, engagement quality, consistency and originality — not a ranking of human worth. Live data via Mindcase. Not affiliated with X Corp.</p>`;
@@ -861,5 +1085,6 @@
     if (page === 'home') initHome();
     else if (page === 'result') initResult();
     else if (page === 'compare') initCompare();
+    else if (page === 'challenge') initChallenge();
   });
 })();
