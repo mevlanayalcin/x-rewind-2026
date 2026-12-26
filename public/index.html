@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>X Rewind 2026 — Your year on X, in one card</title>
+  <meta name="description" content="Enter any public X handle. Get a shareable 2026 year-in-review: archetype, top banger, posting clock, word of the year and Feedbreak Score. Free, no login, live data via Mindcase.">
+  <link rel="canonical" href="https://xrewind2026.netlify.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="X Rewind 2026">
+  <meta property="og:title" content="X Rewind 2026 — Your year on X, in one card">
+  <meta property="og:description" content="Enter any public X handle. Archetype, top banger, posting clock, word of the year and Feedbreak Score — in 20 seconds, no login.">
+  <meta property="og:url" content="https://xrewind2026.netlify.app/">
+  <meta property="og:image" content="https://xrewind2026.netlify.app/og-home.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="X Rewind 2026 — Your year on X, in one card">
+  <meta name="twitter:description" content="Enter any public X handle. Archetype, top banger, posting clock, word of the year and Feedbreak Score — free, no login.">
+  <meta name="twitter:image" content="https://xrewind2026.netlify.app/og-home.png">
+  <meta name="theme-color" content="#07070f">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSerif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="home">
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="X Rewind 2026 home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M 11 16 A 10 10 0 1 1 13 29" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M 9 8 L 11.5 16.5 L 19.5 14.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-text">X REWIND <span class="brand-year">2026</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="/#how">How it works</a>
+      <a href="/compare">Compare</a>
+      <a href="/#leaderboard">Leaderboard</a>
+      <a class="nav-cta" href="/#rewind">Rewind yours <span aria-hidden="true">→</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="rewind">
+      <div>
+        <p class="eyebrow"><span class="dot"></span> Live · Break the Feed 2026</p>
+        <h1 class="display-xl">Your 2026<br><span class="serif-accent" style="font-size:0.86em;line-height:1.08;display:inline-block">on X, in one card.</span></h1>
+        <p class="lead">Enter any public handle. We read their latest 2026 posts and turn them into a shareable year-in-review — archetype, top banger, posting clock, word of the year and Feedbreak Score.</p>
+
+        <form class="rewind-form" id="home-rewind-form" autocomplete="off">
+          <span class="at" aria-hidden="true">@</span>
+          <input id="rewind-input" type="text" name="handle" placeholder="any public handle" aria-label="X handle" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" required>
+          <button class="btn-primary" type="submit">Rewind it <span aria-hidden="true">→</span></button>
+        </form>
+
+        <div class="chips">
+          <span>Try:</span>
+          <button class="chip" type="button" data-try-handle="mindcase_co">@mindcase_co</button>
+          <button class="chip" type="button" data-try-handle="elonmusk">@elonmusk</button>
+          <button class="chip" type="button" data-try-handle="sama">@sama</button>
+          <button class="chip" type="button" data-try-handle="naval">@naval</button>
+          <button class="chip" type="button" data-try-handle="birmorvanpir">@birmorvanpir</button>
+        </div>
+
+        <div class="trust-line">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Free forever</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> No login</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ~20 seconds</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Live data via Mindcase</span>
+        </div>
+      </div>
+
+      <div class="hero-card-wrap">
+        <a class="hero-card" href="/u/mindcase_co" aria-label="See @mindcase_co's X Rewind 2026">
+          <img src="/example-mindcase.png" alt="Example X Rewind 2026 card for @mindcase_co: Reply Royalty, 64 out of 100" width="1200" height="630">
+        </a>
+        <p class="hero-card-caption">Live example: <a href="/u/mindcase_co">@mindcase_co’s 2026 rewind →</a></p>
+      </div>
+    </section>
+
+    <section aria-label="Live counters">
+      <div class="ticker">
+        <div class="ticker-cell"><div class="ticker-value" id="ticker-total">—</div><div class="ticker-label">Accounts rewound</div></div>
+        <div class="ticker-cell"><div class="ticker-value" id="ticker-bangers">—</div><div class="ticker-label">Bangers counted</div></div>
+        <div class="ticker-cell"><div class="ticker-value" id="ticker-likes">—</div><div class="ticker-label">Likes tallied</div></div>
+        <div class="ticker-cell"><div class="ticker-value" id="ticker-top">—</div><div class="ticker-label">Top Feedbreak Score</div></div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Three steps, zero login</p>
+          <h2 class="display-lg section-title">How it works</h2>
+        </div>
+        <p class="section-sub">No sign-up, no X login, no OAuth. Just a public handle and a few seconds.</p>
+      </div>
+      <div class="steps">
+        <article class="step" data-n="1">
+          <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+          <h3>Enter any public handle</h3>
+          <p>Yours, a friend’s, a rival’s or a favourite creator’s. Handles and x.com links both work.</p>
+        </article>
+        <article class="step" data-n="2">
+          <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 5-7"/></svg></div>
+          <h3>We read their 2026 timeline</h3>
+          <p>Mindcase pulls the public profile and up to 80 of their latest 2026 posts — likes, views, replies, words, emojis and posting times.</p>
+        </article>
+        <article class="step" data-n="3">
+          <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg></div>
+          <h3>Get a card worth sharing</h3>
+          <p>Your archetype, top banger, posting clock, word of the year and Feedbreak Score — as a public page and a 1200×630 card for X.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="inside">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">What’s inside your rewind</p>
+          <h2 class="display-lg section-title">Six things you didn’t know about your feed</h2>
+        </div>
+      </div>
+      <div class="features">
+        <article class="feature"><span class="f-icon">🎭</span><h3>2026 Archetype</h3><p>Midnight Oracle, Reply Royalty, Longform Philosopher, Main Character — 12 archetypes built from how you actually post.</p></article>
+        <article class="feature"><span class="f-icon">⚡</span><h3>Feedbreak Score</h3><p>A 0–100 fun score combining reach, engagement quality, consistency and originality. With a full breakdown, no black box.</p></article>
+        <article class="feature"><span class="f-icon">🔥</span><h3>Top Bangers</h3><p>Your three best posts of 2026 by real engagement, with likes, reposts, replies, views and a direct link to each post.</p></article>
+        <article class="feature"><span class="f-icon">🕰️</span><h3>Posting Clock</h3><p>A 24-hour UTC histogram of when you actually post, your peak hour and your most active weekday.</p></article>
+        <article class="feature"><span class="f-icon">💬</span><h3>Word &amp; emoji of the year</h3><p>Your most repeated words, favourite emoji, most mentioned account, most replied-to handle and most linked site.</p></article>
+        <article class="feature"><span class="f-icon">🥊</span><h3>Head-to-head compare</h3><p>Put two handles side by side and settle who had the bigger 2026 — shareable verdict page included.</p></article>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <div class="compare-teaser">
+        <div>
+          <p class="section-kicker">Settle the debate</p>
+          <h2 class="display-md section-title">Who had the bigger 2026?</h2>
+          <p class="section-sub">Two handles, one verdict. Compare archetypes, scores, likes, bangers and top posts.</p>
+        </div>
+        <div>
+          <form id="home-compare-form" class="compare-form-row" autocomplete="off">
+            <div class="rewind-form small"><span class="at">@</span><input type="text" name="a" placeholder="first handle" aria-label="First handle" autocomplete="off" spellcheck="false" maxlength="40" required></div>
+            <span class="vs-pill">vs</span>
+            <div class="rewind-form small"><span class="at">@</span><input type="text" name="b" placeholder="second handle" aria-label="Second handle" autocomplete="off" spellcheck="false" maxlength="40" required></div>
+            <button class="btn-primary" type="submit">Compare →</button>
+          </form>
+          <p class="trust-line" style="margin-top:14px"><span>Example: @mindcase_co vs @elonmusk</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="leaderboard">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Live leaderboard</p>
+          <h2 class="display-lg section-title">Highest Feedbreak Scores</h2>
+        </div>
+        <p class="section-sub">Every public rewind shows up here. Totally for bragging rights.</p>
+      </div>
+      <div class="board-grid">
+        <div class="board-panel">
+          <h3>🏆 Top scores</h3>
+          <div class="board-list" id="board-scores"><div class="board-empty">Loading…</div></div>
+        </div>
+        <div class="board-panel">
+          <h3>🕒 Recently rewound</h3>
+          <div class="board-list" id="board-recent"><div class="board-empty">Loading…</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Good to know</p>
+          <h2 class="display-lg section-title">Questions, answered</h2>
+        </div>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Is it really free? Do I need an account or X login?</summary>
+          <p>Yes, free and no login. Type a public handle and go. We never ask for your X password, email or OAuth access. We only read public data — the profile and up to 80 recent public posts from 2026 — through Mindcase’s live X APIs.</p>
+        </details>
+        <details>
+          <summary>How is the Feedbreak Score calculated?</summary>
+          <p>It’s a 0–100 fun composite: Reach (0–30, from average views per post), Engagement quality (0–30, engagement per view), Consistency (0–20, posts per week in the window) and Originality (0–20, your own posts vs retweets, plus bangers). All four components are shown on every result page. It’s for bragging rights, not an objective ranking of human worth.</p>
+        </details>
+        <details>
+          <summary>What counts as a “banger”?</summary>
+          <p>A post with 25 or more total engagements (likes + reposts + replies + quotes). Retweets are excluded from bangers and from the top-post podium.</p>
+        </details>
+        <details>
+          <summary>Why does my result say “latest posts of 2026”?</summary>
+          <p>We read up to 80 of the most recent public posts from 2026, so very active accounts may only cover the last few weeks of the year. The exact window and number of posts analyzed are shown on every result page.</p>
+        </details>
+        <details>
+          <summary>What about private or protected accounts?</summary>
+          <p>Protected accounts aren’t public, so there’s nothing we can read — we’ll tell you that right away instead of guessing. Handles that don’t exist also get a clear message.</p>
+        </details>
+        <details>
+          <summary>Do you store my data?</summary>
+          <p>We cache the public analysis (profile + public tweet metrics) so repeat views are fast and cheap. We don’t store emails, logins or your IP in readable form; rate limiting uses a one-way hash. The Mindcase badge at the bottom-right runs a quick bot check and stores a scrambled IP address to count unique users. See our <a href="/privacy" style="text-decoration:underline">privacy note</a>.</p>
+        </details>
+        <details>
+          <summary>Who made this?</summary>
+          <p>Built by <a href="https://x.com/birmorvanpir" target="_blank" rel="noopener" style="text-decoration:underline">@birmorvanpir</a> for <a href="https://mindcase.co/break-the-feed" target="_blank" rel="noopener" style="text-decoration:underline">Mindcase’s Break the Feed</a> challenge. Data is live from Mindcase APIs; not affiliated with X Corp.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <path d="M 11 16 A 10 10 0 1 1 13 29" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M 9 8 L 11.5 16.5 L 19.5 14.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <p class="footer-title">X Rewind 2026</p>
+          <p class="footer-sub">Your year on X, in one card. Free, no login.</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="/#how">How it works</a>
+        <a href="/compare">Compare two handles</a>
+        <a href="/#leaderboard">Leaderboard</a>
+        <a href="/privacy">Privacy</a>
+        <a href="https://mindcase.co/break-the-feed" target="_blank" rel="noopener">Break the Feed ↗</a>
+        <a href="https://mindcase.co" target="_blank" rel="noopener">Mindcase ↗</a>
+      </div>
+    </div>
+    <p class="footer-note">
+      Built for <a href="https://mindcase.co/break-the-feed" target="_blank" rel="noopener">Mindcase Break the Feed</a>.
+      Live public X data via Mindcase APIs (twitter/profiles + twitter/tweets). Not affiliated with X Corp.
+      Feedbreak Score is a fun composite of reach, engagement quality, consistency and originality — not a ranking of human worth.
+      The Mindcase badge runs a quick bot check and stores a scrambled IP address; we never ask for a login.
+    </p>
+  </footer>
+
+  <script src="https://api.mindcase.co/badge.js" data-key="4c2adf8aa72344a69ca74fd7236551ff" defer></script>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

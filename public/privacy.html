@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy — X Rewind 2026</title>
+  <meta name="description" content="How X Rewind 2026 handles public data, caching, rate limiting and the Mindcase badge.">
+  <link rel="canonical" href="https://xrewind2026.netlify.app/privacy">
+  <meta name="theme-color" content="#07070f">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="privacy">
+  <div class="bg-glow" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="X Rewind 2026 home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M 11 16 A 10 10 0 1 1 13 29" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M 9 8 L 11.5 16.5 L 19.5 14.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-text">X REWIND <span class="brand-year">2026</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="/#how">How it works</a>
+      <a href="/compare">Compare</a>
+      <a href="/#leaderboard">Leaderboard</a>
+      <a class="nav-cta" href="/#rewind">Rewind yours <span aria-hidden="true">→</span></a>
+    </nav>
+  </header>
+
+  <main class="error-main" style="max-width:820px;align-items:flex-start">
+    <p class="eyebrow">Privacy note</p>
+    <h1 class="display-lg">Short version: <span class="serif-accent">no login, public data only.</span></h1>
+    <div class="panel" style="width:100%;display:grid;gap:16px;color:var(--muted);font-size:15.5px;line-height:1.7">
+      <p><strong style="color:var(--ink)">What we read.</strong> Only public information about an X handle: display name, bio, follower counts, avatar, account creation date and up to 80 recent public posts from 2026 (text, timestamps and public engagement counts). We never ask for your X password, email or OAuth access.</p>
+      <p><strong style="color:var(--ink)">How we get it.</strong> Live through Mindcase APIs (<code>twitter/profiles</code> and <code>twitter/tweets</code>). Mindcase’s own terms and privacy policy apply to the API request.</p>
+      <p><strong style="color:var(--ink)">What we store.</strong> The computed public analysis (a summary JSON) and its share card are cached on Netlify Blobs so repeat views are fast and cheap. Public leaderboard entries show display name, handle, avatar, score and headline stats for handles people have rewound.</p>
+      <p><strong style="color:var(--ink)">Rate limiting.</strong> To stop abuse and protect our free data budget, we keep short-lived counters keyed by a one-way SHA-256 hash of your connection IP — not the raw IP. These expire automatically.</p>
+      <p><strong style="color:var(--ink)">The Mindcase badge.</strong> The “Built with Mindcase” badge at the bottom-right is loaded from api.mindcase.co. It runs a quick bot check and stores a scrambled IP address to count unique users. Its code is provided by Mindcase.</p>
+      <p><strong style="color:var(--ink)">No accounts, no ads, no tracking pixels.</strong> We don’t use analytics scripts, advertising pixels or third-party cookies. We don’t sell data.</p>
+      <p><strong style="color:var(--ink)">Removal.</strong> Want a handle’s cached rewind removed from the leaderboard? Message <a href="https://x.com/birmorvanpir" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:underline">@birmorvanpir</a> on X.</p>
+      <p><strong style="color:var(--ink)">Not affiliated with X Corp.</strong> X Rewind 2026 is an independent fan project built for Mindcase’s Break the Feed challenge. Data is provided as-is for entertainment; the Feedbreak Score is a fun composite, not an objective measure of anyone’s worth.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <path d="M 11 16 A 10 10 0 1 1 13 29" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M 9 8 L 11.5 16.5 L 19.5 14.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <p class="footer-title">X Rewind 2026</p>
+          <p class="footer-sub">Your year on X, in one card. Free, no login.</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="/compare">Compare two handles</a>
+        <a href="/#leaderboard">Leaderboard</a>
+        <a href="https://mindcase.co/break-the-feed" target="_blank" rel="noopener">Break the Feed ↗</a>
+      </div>
+    </div>
+    <p class="footer-note">Built for <a href="https://mindcase.co/break-the-feed" target="_blank" rel="noopener">Mindcase Break the Feed</a>. Live public X data via Mindcase APIs. Not affiliated with X Corp.</p>
+  </footer>
+
+  <script src="https://api.mindcase.co/badge.js" data-key="4c2adf8aa72344a69ca74fd7236551ff" defer></script>
+</body>
+</html>
